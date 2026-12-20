@@ -1,5 +1,15 @@
-const C="chem-v1";
-self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(["icon.svg","manifest.webmanifest"])).then(()=>self.skipWaiting()))});
-self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
-self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET"||new URL(r.url).origin!==location.origin)return;
-e.respondWith(fetch(r).then(res=>{const cp=res.clone();caches.open(C).then(c=>c.put(r,cp));return res}).catch(()=>caches.match(r).then(m=>m||caches.match(".")))) });
+var WORKER = "https://long-sound-f3e9.kareemkono566.workers.dev";
+self.addEventListener("install", function () { self.skipWaiting(); });
+self.addEventListener("activate", function (e) { e.waitUntil(self.clients.claim()); });
+self.addEventListener("fetch", function (e) {
+  var req = e.request;
+  var u;
+  try { u = new URL(req.url); } catch (err) { return; }
+  if (u.hostname === "generativelanguage.googleapis.com" && req.method === "POST" && u.pathname.indexOf(":streamGenerateContent") !== -1) {
+    e.respondWith(
+      req.clone().arrayBuffer().then(function (body) {
+        return fetch(WORKER + u.pathname, { method: "POST", headers: { "Content-Type": "application/json" }, body: body, mode: "cors" });
+      })
+    );
+  }
+});
